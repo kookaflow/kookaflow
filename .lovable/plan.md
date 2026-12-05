@@ -16,9 +16,16 @@
 - Signed-in content is hidden behind the lock (not rendered underneath) so it doesn't show in the app switcher preview.
 - Login/signup pages are never locked.
 
+
+## When the lock starts and pauses
+- The 1-minute timer starts only when the app goes fully into the background (`appStateChange` isActive=false, plus `pause` event on Android/iOS), never on a brief inactive moment such as Control Centre or a system alert.
+- The lock never triggers during: a RevenueCat purchase or restore, the Google Calendar connect flow and its deep-link return, the Share sheet or file export, or the biometric prompt itself. Each flow calls `suspendAppLock(reason)` before it starts and `resumeAppLock(reason)` in a `finally` when it finishes; the timer is reset on resume. Suspensions are counted per reason, with a safety expiry (10 min) so a crashed flow can't disable the lock forever.
+- Deep links (com.kookaflow.app://) are still handled while the lock is showing: the existing listener keeps running, and the Google Calendar return is processed and its result shown once unlocked.
+
 ## Technical details
 - `src/lib/appLock.ts` (new): `getBiometryInfo()` (available + type → label), `authenticate(reason)` with device passcode fallback, Preferences key `app_lock_enabled`, `shouldLockOnResume(backgroundedAt, now)` (> 60 s), `clearAppLock()`.
-- `src/lib/appLock.test.ts` (new): label per biometry type, 1-minute rule (59 s no lock, 61 s lock), off by default, cleared on sign-out.
+- `src/lib/appLock.test.ts` (new): label per biometry type, 1-minute rule (59 s no lock, 61 s lock), inactive-only never starts the timer, purchase in progress → no lock, Google connect return → no lock, the biometric prompt doesn't trigger another lock, off by default, cleared on sign-out.
+- Suspend/resume wired into `revenuecat.ts` purchase/restore, `ConnectedCalendars.tsx` + `nativeDeepLinks.ts` Google flow, `nativeFileShare.ts`, and `appLock.authenticate()`.
 - `src/components/applock/AppLockGate.tsx` (new): in AppLayout; locks on cold start if enabled, tracks background time via `@capacitor/app` `appStateChange`.
 - `src/components/applock/LockScreen.tsx` (new): logo, Unlock, Sign out instead; respects safe areas.
 - `src/components/settings/SecuritySection.tsx` (or Account section on More): native-only toggle.
