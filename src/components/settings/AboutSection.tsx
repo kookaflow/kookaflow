@@ -13,7 +13,8 @@ export function AboutSection() {
     if (isNativeApp()) {
       try {
         const { Share } = await import("@capacitor/share");
-        await Share.share({ title: "Kookaflow", text: SHARE_TEXT, url: "https://kookaflow.com" });
+        const { withAppLockSuspended } = await import("@/lib/appLock");
+        await withAppLockSuspended("share", () => Share.share({ title: "Kookaflow", text: SHARE_TEXT, url: "https://kookaflow.com" }));
       } catch (err) {
         if (!/cancel/i.test(String((err as Error)?.message ?? err))) toast.error("Couldn't open share sheet");
       }

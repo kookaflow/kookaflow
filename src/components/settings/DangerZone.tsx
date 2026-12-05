@@ -17,6 +17,7 @@ import {
 import { deleteAccount } from "@/lib/account.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { clearNativeSession } from "@/lib/nativeAuthPersistence";
+import { clearAppLock } from "@/lib/appLock";
 
 export function DangerZone() {
   const navigate = useNavigate();
@@ -27,6 +28,7 @@ export function DangerZone() {
   const mut = useMutation({
     mutationFn: () => runDelete(),
     onSuccess: async () => {
+      await clearAppLock();
       await clearNativeSession();
       await supabase.auth.signOut();
       toast.success("Your account has been permanently deleted.");

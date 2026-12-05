@@ -36,7 +36,10 @@ export async function shareFileNatively(
     directory: fsMod.Directory.Cache,
   });
   try {
-    await shareMod.Share.share({ title: filename, files: [uri], dialogTitle: filename });
+    const { withAppLockSuspended } = await import("@/lib/appLock");
+    await withAppLockSuspended("share", () =>
+      shareMod.Share.share({ title: filename, files: [uri], dialogTitle: filename }),
+    );
     return "shared";
   } catch (e) {
     const msg = String((e as Error)?.message ?? e).toLowerCase();

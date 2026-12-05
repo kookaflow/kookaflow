@@ -6,6 +6,7 @@ import { ShiftAlertWatcher } from "@/components/notifications/ShiftAlertWatcher"
 import { ShiftTemplatesProvider } from "@/providers/ShiftTemplatesProvider";
 import { TrialBanner } from "@/components/subscription/TrialBanner";
 import { RevenueCatProvider } from "@/providers/RevenueCatProvider";
+import { AppLockGate } from "@/components/applock/AppLockGate";
 import {
   ensureFreshNativeSession,
   isNativeAuthPlatform,
@@ -144,7 +145,9 @@ function AuthenticatedLayout() {
         <RevenueCatProvider />
         <ShiftAlertWatcher />
         <TrialBanner />
-        <Outlet />
+        <AppLockGate>
+          <Outlet />
+        </AppLockGate>
       </ShiftTemplatesProvider>
     </EventsProvider>
   );

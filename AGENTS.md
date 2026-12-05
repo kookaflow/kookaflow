@@ -9,3 +9,4 @@
 - Native store wording and subscription management branch on Capacitor.getPlatform() via storeLabels()/openNativeSubscriptionManagement in revenuecat.ts; Android must never show Apple wording (Play policy).
 - Push goes through src/lib/pushClient.ts: native uses @onesignal/capacitor-plugin, web uses react-onesignal; servers target external_id (OneSignal.login(userId)) so every device of a user receives it.
 - Calendar shift ownership/totals live in src/lib/calendarAgenda.ts (overnight shifts belong to their start day); views must use it so hours are never double-counted.
+- App lock (src/lib/appLock.ts) is a native-only UI gate over signed-in pages; it must never touch auth, session storage or the launch check. Flows that leave the app (purchase, restore, Google connect, share, biometric prompt) wrap themselves in withAppLockSuspended/suspendAppLock so they never trigger a lock.

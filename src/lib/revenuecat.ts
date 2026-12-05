@@ -345,9 +345,12 @@ export async function purchaseRevenueCatPlan(
     // Never buy while the RevenueCat user is still anonymous.
     await awaitRevenueCatIdentity();
     const { Purchases } = await loadSdk();
-    const res = await Purchases.purchasePackage({
-      aPackage: plan.raw as Parameters<typeof Purchases.purchasePackage>[0]["aPackage"],
-    });
+    const { withAppLockSuspended } = await import("@/lib/appLock");
+    const res = await withAppLockSuspended("purchase", () =>
+      Purchases.purchasePackage({
+        aPackage: plan.raw as Parameters<typeof Purchases.purchasePackage>[0]["aPackage"],
+      }),
+    );
     return { status: "purchased", entitlements: mapEntitlements(res.customerInfo) };
   } catch (err) {
     if (isUserCancelled(err)) return { status: "cancelled" };
@@ -453,7 +456,8 @@ export async function restoreRevenueCatPurchases(): Promise<
       return { ok: false, message: "Purchases are unavailable." };
     }
     const { Purchases } = await loadSdk();
-    const { customerInfo } = await Purchases.restorePurchases();
+    const { withAppLockSuspended } = await import("@/lib/appLock");
+    const { customerInfo } = await withAppLockSuspended("restore", () => Purchases.restorePurchases());
     return { ok: true, entitlements: mapEntitlements(customerInfo) };
   } catch (err) {
     console.warn("[revenuecat] restorePurchases failed", err);

@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { KeyRound, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { clearNativeSession } from "@/lib/nativeAuthPersistence";
+import { clearAppLock } from "@/lib/appLock";
+import { AppLockToggle } from "@/components/settings/AppLockToggle";
 
 export function SecuritySection() {
   const navigate = useNavigate();
@@ -28,6 +30,7 @@ export function SecuritySection() {
   }
 
   async function signOut() {
+    await clearAppLock();
     await clearNativeSession();
     await supabase.auth.signOut();
     navigate({ to: "/login" });
@@ -42,6 +45,7 @@ export function SecuritySection() {
         <CardDescription>Change your password and sign out.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        <AppLockToggle />
         <div className="space-y-1.5">
           <Label htmlFor="new-pw">New password</Label>
           <Input id="new-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />

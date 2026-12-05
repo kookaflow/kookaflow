@@ -2,12 +2,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { clearNativeSession } from "@/lib/nativeAuthPersistence";
+import { clearAppLock } from "@/lib/appLock";
 
 export function SignOutSection() {
   const navigate = useNavigate();
 
   async function handleSignOut() {
-    await clearNativeSession();
+    await clearAppLock();
+      await clearNativeSession();
     await supabase.auth.signOut();
     navigate({ to: "/login" });
   }

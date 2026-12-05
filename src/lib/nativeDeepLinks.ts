@@ -14,6 +14,8 @@ export async function registerNativeDeepLinks(queryClient: QueryClient): Promise
   const { App } = await import("@capacitor/app");
   const handle = await App.addListener("appUrlOpen", async ({ url }) => {
     if (!url.startsWith("com.kookaflow.app://google-calendar")) return;
+    const { resumeAppLock } = await import("@/lib/appLock");
+    resumeAppLock("google");
     try {
       const { Browser } = await import("@capacitor/browser");
       await Browser.close();

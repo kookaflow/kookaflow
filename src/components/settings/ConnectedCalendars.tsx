@@ -133,6 +133,12 @@ export function ConnectedCalendars() {
       if (native) {
         // Google blocks sign-in inside app web views; use the system browser.
         const { Browser } = await import("@capacitor/browser");
+        const { suspendAppLock, resumeAppLock } = await import("@/lib/appLock");
+        suspendAppLock("google");
+        const done = await Browser.addListener("browserFinished", () => {
+          resumeAppLock("google");
+          void done.remove();
+        });
         await Browser.open({ url, presentationStyle: "popover" });
         setConnecting(false);
         return;
