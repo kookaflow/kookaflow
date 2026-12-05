@@ -1,42 +1,43 @@
-# Optional app lock (Face ID / PIN) for native iOS
-
-## What the user sees
-- After signing in on the iPhone app, a one-time card: "Lock Kookaflow with Face ID?" with Turn on / Not now. Never shown on the website.
-- Turning on asks for Face ID once, then asks for a 4–6 digit backup PIN (entered twice).
-- Devices without Face ID/Touch ID go straight to PIN setup.
-- When the app reopens after being in the background longer than the chosen time, a full-screen lock appears over everything: Face ID prompt first, "Use PIN" button, and "Sign out instead" link.
-- 5 wrong PINs in a row: the app signs out and the user signs in with their password again.
-- New "App lock" section in More → Security (native only): on/off, lock after (Immediately, 1 min, 5 min default, 15 min, 1 hour), change PIN, Face ID on/off.
-- Signing out or deleting the account removes the lock and PIN from the phone.
+# Optional App lock (native iOS and Android only)
 
 ## Plugin
-`@aparajita/capacitor-biometric-auth` (Capacitor 8 compatible, SPM-friendly) for Face ID/Touch ID checks.
-`@aparajita/capacitor-secure-storage` to keep the PIN hash and salt in the iOS Keychain (not in Preferences/localStorage).
-Both are imported dynamically on native only, using the module-based call pattern already used for other plugins (never awaiting the plugin proxy).
+`@capgo/capacitor-native-biometric` pinned to **8.9.3** (peer `@capacitor/core >=8.0.0`, works with 8.6). Version 9.x needs Capacitor 9, so it is not used. Imported dynamically on native only, using the module-based call pattern (never awaiting the plugin proxy).
 
-## How the session stays secure
-- The sign-in session itself is unchanged: it keeps being stored and refreshed exactly as today (`nativeAuthPersistence.ts`). The lock is a gate in front of the UI, not a replacement for the session.
-- While locked, the app content is not rendered (not just covered), so nothing shows in the iOS app switcher snapshot; a blank cover is shown on background.
-- Token auto-refresh continues to work behind the lock so sessions don't expire.
-- The PIN is never stored. Stored: random 16-byte salt + PBKDF2-SHA256 hash (WebCrypto, 150k iterations), in the Keychain with "this device only" access. Comparison is constant-time.
-- Wrong-attempt counter is stored in the Keychain too, so closing the app doesn't reset it.
-- Lock-after timer uses the background timestamp from `@capacitor/app` state changes; a fresh cold launch with the lock enabled always locks.
+## What the user sees
+- More → Account: toggle "Lock with Face ID", "Lock with Touch ID" or "Lock with fingerprint", matching the device. Off by default. Hidden on the website, and hidden when the device has no biometrics or passcode set up.
+- Switching it on asks for biometrics once; the setting is saved only if that succeeds. If cancelled, the toggle stays off.
+- When the app opens, or comes back after more than 1 minute in the background, a full-screen lock shows the Kookaflow logo and an "Unlock" button, and the biometric prompt appears straight away. Device passcode is allowed as a fallback.
+- Failed or cancelled unlock: stay on the lock screen. "Sign out instead" link signs out and goes to login.
+- Sign-out and account deletion switch the lock off automatically.
+
+## How it fits with sign-in
+- No changes to sign-in, session storage or `resolveNativeSession()`. The lock is purely a UI layer shown over signed-in pages.
+- The launch check runs as now; the lock reads its own setting from Preferences in parallel and never delays routing.
+- Signed-in content is hidden behind the lock (not rendered underneath) so it doesn't show in the app switcher preview.
+- Login/signup pages are never locked.
 
 ## Technical details
-Files:
-- `src/lib/appLock.ts` (new): `isAppLockAvailable()` (native iOS only), enable/disable, `hashPin`/`verifyPin`, `shouldLock(backgroundedAt, now, timeout)`, attempt counter, `clearAppLock()`.
-- `src/lib/appLock.test.ts` (new): hash never equals PIN, verify right/wrong PIN, 4–6 digits only, timeout rule, lockout after 5 attempts.
-- `src/components/applock/AppLockGate.tsx` (new): wraps signed-in content in `AppLayout`, renders lock screen when locked.
-- `src/components/applock/AppLockOffer.tsx`, `PinSetup.tsx`, `LockScreen.tsx` (new).
-- `src/components/settings/SecuritySection.tsx`: native-only App lock controls.
+- `src/lib/appLock.ts` (new): `getBiometryInfo()` (available + type → label), `authenticate(reason)` with device passcode fallback, Preferences key `app_lock_enabled`, `shouldLockOnResume(backgroundedAt, now)` (> 60 s), `clearAppLock()`.
+- `src/lib/appLock.test.ts` (new): label per biometry type, 1-minute rule (59 s no lock, 61 s lock), off by default, cleared on sign-out.
+- `src/components/applock/AppLockGate.tsx` (new): in AppLayout; locks on cold start if enabled, tracks background time via `@capacitor/app` `appStateChange`.
+- `src/components/applock/LockScreen.tsx` (new): logo, Unlock, Sign out instead; respects safe areas.
+- `src/components/settings/SecuritySection.tsx` (or Account section on More): native-only toggle.
 - Sign-out paths (SignOut, SecuritySection, DangerZone) call `clearAppLock()`.
-- AGENTS.md rule: app lock is a native-only UI gate over the existing session; PIN stored only as salted hash in Keychain.
-- Memory: save the app-lock product rules (optional, iOS only, 5-minute default, 5 attempts → sign out).
+- AGENTS.md rule: app lock is a native-only UI gate over the existing session and must not touch auth or the launch check.
+- Memory: save the product rules (optional, off by default, 1-minute background timeout, passcode fallback, off on sign-out/deletion).
 
-## iOS build changes (on the Mac)
-1. `npm install` (adds the two plugins), `npm run build:mobile`, `npx cap sync ios`.
-2. `ios/App/App/Info.plist`: add `NSFaceIDUsageDescription` = "Kookaflow uses Face ID to unlock the app." (required, or iOS crashes on first Face ID use).
-3. No new Xcode capability needed; Keychain access works by default. Increment build number, archive, upload to TestFlight.
-4. Android: the plugins are added but the feature stays hidden on Android until enabled later.
+## Manual native changes
+iOS — `ios/App/App/Info.plist`:
+```text
+<key>NSFaceIDUsageDescription</key>
+<string>Kookaflow uses Face ID to unlock the app.</string>
+```
+(Required; without it iOS crashes on the first Face ID prompt.) No Xcode capability needed.
 
-Nothing changes on the website; Publish has no effect on this feature.
+Android — `android/app/src/main/AndroidManifest.xml`:
+```text
+<uses-permission android:name="android.permission.USE_BIOMETRIC" />
+```
+(The plugin normally merges this itself; add it if it's missing from the merged manifest.)
+
+Then on each machine: `npm install`, `npm run build:mobile`, `npx cap sync ios` / `npx cap sync android`, bump build number, upload. Publishing the website changes nothing here.
