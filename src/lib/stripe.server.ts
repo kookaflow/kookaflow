@@ -54,3 +54,49 @@ function requireEnv(name: string): string {
   if (!v) throw new Error(`${name} is not configured`);
   return v;
 }
+/** Stripe statuses that can still charge the customer. */
+const LIVE_STATUSES = new Set(["active", "trialing", "past_due", "unpaid", "incomplete"]);
+
+/**
+ * Cancel every chargeable subscription on a customer except `keepId`.
+ * Guarantees one paid subscription per user. Failures are logged per subscription.
+ */
+export async function cancelOtherSubscriptions(
+  stripe: Stripe,
+  customerId: string,
+  keepId: string | null,
+): Promise<string[]> {
+  const cancelled: string[] = [];
+  const list = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
+  for (const sub of list.data) {
+    if (sub.id === keepId || !LIVE_STATUSES.has(sub.status)) continue;
+    try {
+      await stripe.subscriptions.cancel(sub.id, { prorate: false });
+      cancelled.push(sub.id);
+      console.log("[stripe] cancelled previous subscription", sub.id, "customer", customerId);
+    } catch (err) {
+      console.error("[stripe] failed to cancel previous subscription", sub.id, err);
+    }
+  }
+  return cancelled;
+}
+
+/** Lifetime owners can't buy recurring plans. */
+export function isPlanBlocked(currentTier: string | null | undefined, plan: PlanKey): boolean {
+  return currentTier === "lifetime" && plan !== "lifetime";
+}
+
+/**
+ * Whether a subscription webhook event may change the profile's tier.
+ * Never touches Lifetime accounts, and ignores events for a subscription
+ * that isn't the one currently on file (e.g. an old plan being cancelled).
+ */
+export function shouldApplySubscriptionEvent(
+  profile: { subscription_tier: string | null; stripe_subscription_id: string | null },
+  subId: string,
+  kind: "created" | "updated" | "deleted",
+): boolean {
+  if (profile.subscription_tier === "lifetime") return false;
+  if (kind === "created") return true;
+  return !profile.stripe_subscription_id || profile.stripe_subscription_id === subId;
+}

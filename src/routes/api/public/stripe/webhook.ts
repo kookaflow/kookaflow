@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type Stripe from "stripe";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { getStripe, planForPriceId } from "@/lib/stripe.server";
+import { cancelOtherSubscriptions, getStripe, planForPriceId, shouldApplySubscriptionEvent } from "@/lib/stripe.server";
 
 export const Route = createFileRoute("/api/public/stripe/webhook")({
   server: {
@@ -69,6 +69,9 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
         const plan = priceId ? planForPriceId(priceId) : null;
         if (!plan) return;
 
+        // Lifetime replaces any recurring plan: stop all future charges.
+        if (customerId) await cancelOtherSubscriptions(stripe, customerId, null);
+
         await supabaseAdmin
           .from("profiles")
           .update({
@@ -88,7 +91,30 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
       const sub = event.data.object as Stripe.Subscription;
       const userId = sub.metadata?.supabase_user_id ?? (await lookupUserByCustomer(typeof sub.customer === "string" ? sub.customer : sub.customer.id));
       if (!userId) return;
-      if (!(await profileExists(userId, event.type))) return;
+      const { data: prof, error: profErr } = await supabaseAdmin
+        .from("profiles")
+        .select("subscription_tier, stripe_subscription_id")
+        .eq("id", userId)
+        .maybeSingle();
+      if (profErr) throw profErr;
+      if (!prof) { console.warn("[stripe-webhook] no profile", event.type, userId); return; }
+      const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+      const kind = event.type === "customer.subscription.created" ? "created" : "updated";
+
+      if (kind === "created") {
+        const stripe = getStripe();
+        if (prof.subscription_tier === "lifetime") {
+          // Lifetime owners must never pay for a recurring plan.
+          await cancelOtherSubscriptions(stripe, customerId, null);
+          return;
+        }
+        // Plan change: the new plan replaces every older one.
+        await cancelOtherSubscriptions(stripe, customerId, sub.id);
+      }
+      if (!shouldApplySubscriptionEvent(prof, sub.id, kind)) {
+        console.log("[stripe-webhook] ignored", event.type, sub.id);
+        return;
+      }
 
       const priceId = sub.items.data[0]?.price?.id;
       const plan = priceId ? planForPriceId(priceId) : null;
@@ -114,7 +140,17 @@ async function handleEvent(event: Stripe.Event): Promise<void> {
       const sub = event.data.object as Stripe.Subscription;
       const userId = sub.metadata?.supabase_user_id ?? (await lookupUserByCustomer(typeof sub.customer === "string" ? sub.customer : sub.customer.id));
       if (!userId) return;
-      if (!(await profileExists(userId, event.type))) return;
+      const { data: prof, error: profErr } = await supabaseAdmin
+        .from("profiles")
+        .select("subscription_tier, stripe_subscription_id")
+        .eq("id", userId)
+        .maybeSingle();
+      if (profErr) throw profErr;
+      if (!prof) { console.warn("[stripe-webhook] no profile", event.type, userId); return; }
+      if (!shouldApplySubscriptionEvent(prof, sub.id, "deleted")) {
+        console.log("[stripe-webhook] ignored old subscription cancel", sub.id);
+        return;
+      }
       await supabaseAdmin
         .from("profiles")
         .update({

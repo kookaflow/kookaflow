@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHost } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { getPlanConfig, getStripe, type PlanKey } from "./stripe.server";
+import { getPlanConfig, getStripe, isPlanBlocked, type PlanKey } from "./stripe.server";
 
 const PlanSchema = z.object({
   plan: z.enum(["basic", "pro_monthly", "pro_yearly", "lifetime"]),
@@ -32,9 +32,13 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     // Look up existing stripe customer for this user.
     const { data: profile } = await supabase
       .from("profiles")
-      .select("stripe_customer_id")
+      .select("stripe_customer_id, subscription_tier")
       .eq("id", userId)
       .maybeSingle();
+
+    if (isPlanBlocked(profile?.subscription_tier, data.plan as PlanKey)) {
+      throw new Error("You already have Lifetime Pro, so you don't need a monthly or yearly plan.");
+    }
 
     let customerId = profile?.stripe_customer_id ?? null;
     if (!customerId) {
