@@ -25,6 +25,7 @@ export type Database = {
           sort_order: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           color: string
           icon: string
@@ -82,6 +83,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calculated_earnings?: number | null
           category: string
@@ -176,6 +178,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           created_at?: string
@@ -227,6 +230,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color_hex?: string | null
           color_id?: string | null
@@ -273,6 +277,7 @@ export type Database = {
           reshow_after: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           dismissed_at?: string
           id?: string
@@ -312,6 +317,7 @@ export type Database = {
           trial_starts_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null
@@ -369,6 +375,7 @@ export type Database = {
           region: string | null
           year: number
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           created_at?: string
@@ -400,6 +407,7 @@ export type Database = {
           subscription_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           last_seen_at?: string
@@ -426,6 +434,7 @@ export type Database = {
           sent_for_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           kind: string
@@ -455,6 +464,7 @@ export type Database = {
           url: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -508,6 +518,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           base_type?: string | null
           category: string
@@ -569,6 +580,7 @@ export type Database = {
           hidden: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -597,12 +609,12 @@ export type Database = {
           notification_sound: string
           phone: string | null
           reminder_minutes_before: number
-          reminders: Json
+          reminders: NonNullable<Json>
           shift_alert_sound: string
           show_public_holidays: boolean
           show_week_numbers: boolean
           sound_enabled: boolean
-          sounds: Json
+          sounds: NonNullable<Json>
           theme: string
           theme_mode: string
           time_format: string
@@ -614,6 +626,7 @@ export type Database = {
           weekly_reminder_enabled: boolean
           weekly_reminder_time: string | null
         }
+        ComputedFields: never
         Insert: {
           accent_colour?: string | null
           country?: string
@@ -627,12 +640,12 @@ export type Database = {
           notification_sound?: string
           phone?: string | null
           reminder_minutes_before?: number
-          reminders?: Json
+          reminders?: NonNullable<Json>
           shift_alert_sound?: string
           show_public_holidays?: boolean
           show_week_numbers?: boolean
           sound_enabled?: boolean
-          sounds?: Json
+          sounds?: NonNullable<Json>
           theme?: string
           theme_mode?: string
           time_format?: string
@@ -657,12 +670,12 @@ export type Database = {
           notification_sound?: string
           phone?: string | null
           reminder_minutes_before?: number
-          reminders?: Json
+          reminders?: NonNullable<Json>
           shift_alert_sound?: string
           show_public_holidays?: boolean
           show_week_numbers?: boolean
           sound_enabled?: boolean
-          sounds?: Json
+          sounds?: NonNullable<Json>
           theme?: string
           theme_mode?: string
           time_format?: string
