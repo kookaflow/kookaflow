@@ -98,10 +98,100 @@ describe("month cell items", () => {
   it("shifts first by start, then events, capped with +N more", () => {
     const items = [ev("e1", "2026-11-12T08:00"), shift("s2", "2026-11-12T14:00", "2026-11-12T18:00"), shift("s1", "2026-11-12T06:00", "2026-11-12T10:00"), ev("e2", "2026-11-12T09:00")];
     const r = monthCellItems(items, d("2026-11-12T12:00"), 3);
-    expect(r.visible.map((x) => x.id)).toEqual(["s1", "s2", "e1"]);
+    expect(r.visible.map((x) => x.item.id)).toEqual(["s1", "s2", "e1"]);
     expect(r.more).toBe(1);
   });
   it("no overflow when within the limit", () => {
     expect(monthCellItems([ev("e1", "2026-11-12T08:00")], d("2026-11-12T12:00"), 4).more).toBe(0);
+  });
+});
+
+import { occurrencesForDay, spansDays, hoursWithin } from "./calendarAgenda";
+describe("multi-day events", () => {
+  const ev = (id: string, s: string, e: string, allDay = false, source: "shiftsync" | "google" = "shiftsync"): AgendaItem => ({
+    id, title: id, category: "personal", start: d(s), end: d(e), source, allDay,
+  });
+  const parts = (items: AgendaItem[], day: string) => occurrencesForDay(items, d(day)).map((o) => `${o.item.id}:${o.part}`);
+
+  it("a 3-day timed event shows on each day with from / all day / until", () => {
+    const trip = ev("trip", "2027-02-10T08:00", "2027-02-12T16:00");
+    expect(parts([trip], "2027-02-09T12:00")).toEqual([]);
+    expect(parts([trip], "2027-02-10T12:00")).toEqual(["trip:from"]);
+    expect(parts([trip], "2027-02-11T12:00")).toEqual(["trip:allDay"]);
+    expect(parts([trip], "2027-02-12T12:00")).toEqual(["trip:until"]);
+    expect(parts([trip], "2027-02-13T12:00")).toEqual([]);
+  });
+
+  it("a multi-day all-day event is all day on every day it covers", () => {
+    const local = ev("hol", "2027-02-10T00:00", "2027-02-12T23:59", true);
+    const google = ev("g", "2027-02-10T00:00", "2027-02-13T00:00", true, "google"); // exclusive end
+    for (const day of ["2027-02-10T09:00", "2027-02-11T09:00", "2027-02-12T09:00"]) {
+      expect(parts([local, google], day).sort()).toEqual(["g:allDay", "hol:allDay"]);
+    }
+    expect(parts([local, google], "2027-02-13T09:00")).toEqual([]);
+    expect(parts([local, google], "2027-02-09T09:00")).toEqual([]);
+  });
+
+  it("a single all-day event and a short event crossing midnight stay on one day", () => {
+    const one = ev("one", "2027-02-10T00:00", "2027-02-10T23:59", true);
+    const party = ev("party", "2027-02-10T20:00", "2027-02-11T02:00");
+    expect(spansDays(one)).toBe(false);
+    expect(spansDays(party)).toBe(false);
+    expect(parts([one, party], "2027-02-10T12:00")).toEqual(["one:single", "party:single"]);
+    expect(parts([one, party], "2027-02-11T12:00")).toEqual([]);
+  });
+
+  it("an overnight shift does not spread and totals are unchanged", () => {
+    const night = shift("n", "2027-02-10T22:30", "2027-02-11T07:00");
+    const long = shift("long", "2027-02-14T08:00", "2027-02-15T12:00"); // even a 28h shift stays put
+    expect(spansDays(night)).toBe(false);
+    expect(spansDays(long)).toBe(false);
+    expect(parts([night], "2027-02-10T12:00")).toEqual(["n:single"]);
+    expect(parts([night], "2027-02-11T12:00")).toEqual([]);
+    expect(monthCellItems([night], d("2027-02-11T12:00"), 3).visible).toEqual([]);
+    expect(periodTotals([night], d("2027-02-08T00:00"), d("2027-02-14T00:00"), 30)).toEqual({ hours: 8.5, earnings: 255 });
+  });
+
+  it("multi-day events never add to hours worked or pay", () => {
+    const night = shift("n", "2027-02-10T22:30", "2027-02-11T07:00");
+    const trip = ev("trip", "2027-02-10T08:00", "2027-02-12T16:00");
+    const hol = ev("hol", "2027-02-08T00:00", "2027-02-12T23:59", true);
+    expect(periodTotals([night, trip, hol], d("2027-02-08T00:00"), d("2027-02-14T00:00"), 30))
+      .toEqual(periodTotals([night], d("2027-02-08T00:00"), d("2027-02-14T00:00"), 30));
+  });
+
+  it("spreads across a month boundary (30 Jan to 2 Feb)", () => {
+    const timed = ev("t", "2027-01-30T09:00", "2027-02-02T17:00");
+    const allDay = ev("a", "2027-01-30T00:00", "2027-02-02T23:59", true);
+    expect(parts([timed], "2027-01-29T12:00")).toEqual([]);
+    expect(parts([timed], "2027-01-30T12:00")).toEqual(["t:from"]);
+    expect(parts([timed], "2027-01-31T12:00")).toEqual(["t:allDay"]);
+    expect(parts([timed], "2027-02-01T12:00")).toEqual(["t:allDay"]);
+    expect(parts([timed], "2027-02-02T12:00")).toEqual(["t:until"]);
+    expect(parts([timed], "2027-02-03T12:00")).toEqual([]);
+    for (const day of ["2027-01-30T12:00", "2027-01-31T12:00", "2027-02-01T12:00", "2027-02-02T12:00"]) {
+      expect(parts([allDay], day)).toEqual(["a:allDay"]);
+    }
+    expect(monthCellItems([timed], d("2027-02-01T12:00"), 3).visible.map((o) => o.item.id)).toEqual(["t"]);
+  });
+
+  it("an event ending exactly at midnight does not show on the next day", () => {
+    const e = ev("m", "2027-02-10T08:00", "2027-02-12T00:00");
+    expect(parts([e], "2027-02-11T12:00")).toEqual(["m:allDay"]);
+    expect(parts([e], "2027-02-12T12:00")).toEqual([]);
+  });
+
+  it("month cell keeps shifts first, then continuing events, then the day's events", () => {
+    const trip = ev("trip", "2027-02-10T08:00", "2027-02-12T16:00");
+    const dentist = ev("dent", "2027-02-11T09:00", "2027-02-11T10:00");
+    const early = shift("s", "2027-02-11T06:00", "2027-02-11T14:00", "Early");
+    expect(monthCellItems([dentist, trip, early], d("2027-02-11T12:00"), 4).visible.map((o) => o.item.id)).toEqual(["s", "trip", "dent"]);
+  });
+
+  it("balance hours count only the part of a multi-day event inside the day", () => {
+    const trip = ev("trip", "2027-02-10T08:00", "2027-02-12T16:00");
+    expect(hoursWithin(trip, d("2027-02-10T00:00"), d("2027-02-11T00:00"))).toBe(16);
+    expect(hoursWithin(trip, d("2027-02-11T00:00"), d("2027-02-12T00:00"))).toBe(24);
+    expect(hoursWithin(trip, d("2027-02-12T00:00"), d("2027-02-13T00:00"))).toBe(16);
   });
 });

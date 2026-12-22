@@ -2,11 +2,13 @@ import { useMemo } from "react";
 import {
   format,
   isSameDay,
-  differenceInMinutes,
+  addDays,
+  startOfDay,
   startOfWeek,
   endOfWeek,
   eachDayOfInterval,
 } from "date-fns";
+import { hoursWithin } from "@/lib/calendarAgenda";
 import {
   Dialog,
   DialogContent,
@@ -41,17 +43,21 @@ export function WeekSummaryDialog({
     [weekAnchor],
   );
 
+  const weekFrom = startOfDay(days[0] ?? weekAnchor);
+  const weekTo = addDays(startOfDay(days[days.length - 1] ?? weekAnchor), 1);
   const weekEvents = useMemo(
-    () => events.filter((e) => days.some((d) => isSameDay(d, e.start))),
+    () => events.filter((e) => hoursWithin(e, weekFrom, weekTo) > 0 || days.some((d) => isSameDay(d, e.start))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [events, days],
   );
 
   const totalsByCat = useMemo(() => {
     const totals: Record<string, number> = {};
     for (const e of weekEvents) {
-      const mins = differenceInMinutes(e.end, e.start);
-      if (mins <= 0) continue;
-      totals[e.category] = (totals[e.category] || 0) + mins / 60;
+      // multi-day events count only the part inside this week
+      const hrs = hoursWithin(e, weekFrom, weekTo);
+      if (hrs <= 0) continue;
+      totals[e.category] = (totals[e.category] || 0) + hrs;
     }
     return CATEGORY_LIST.map((c) => ({
       id: c.id,
@@ -67,8 +73,8 @@ export function WeekSummaryDialog({
     () =>
       days.map((d) => {
         const evs = weekEvents.filter((e) => isSameDay(e.start, d));
-        const hours = evs.reduce(
-          (a, e) => a + differenceInMinutes(e.end, e.start) / 60,
+        const hours = weekEvents.reduce(
+          (a, e) => a + hoursWithin(e, startOfDay(d), addDays(startOfDay(d), 1)),
           0,
         );
         const shift = evs.find((e) => e.shiftType);

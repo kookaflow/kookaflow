@@ -175,8 +175,10 @@ function CalendarPageInner() {
       id: `google:${g.id}`,
       title: g.summary ?? "(no title)",
       category: "personal" as const,
-      start: new Date(g.start),
-      end: new Date(g.end),
+      // Google all-day events are stored as UTC midnights (end exclusive): pin them to local calendar days.
+      start: g.isAllDay ? utcDateAsLocal(g.start) : new Date(g.start),
+      end: g.isAllDay ? utcDateAsLocal(g.end) : new Date(g.end),
+      allDay: g.isAllDay,
       location: g.location ?? undefined,
       source: "google" as const,
       externalUrl: g.htmlLink ?? undefined,
@@ -573,6 +575,11 @@ function CalendarPageInner() {
   );
 }
 
+function utcDateAsLocal(iso: string): Date {
+  const u = new Date(iso);
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate());
+}
+
 function toMockEvent(e: CalendarEvent): MockEvent {
   // Custom-template shifts have shiftType === "custom" in app state but no
   // matching system shift colour/icon. Surface them as `undefined` so the
@@ -588,6 +595,7 @@ function toMockEvent(e: CalendarEvent): MockEvent {
     category: e.category,
     start: new Date(e.start),
     end: new Date(e.end),
+    allDay: !!e.allDay,
     shiftType: mockShiftType,
     location: e.shift?.location,
     notes: e.notes,

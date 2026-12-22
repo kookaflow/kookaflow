@@ -1,9 +1,9 @@
 import { addDays, format, isToday, startOfDay } from "date-fns";
 import { BedDouble, Briefcase, Moon, Plus, Sunrise } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { carriedOverShift, dayStatus, itemsForDay, nextShift, suggestedRest, workedSegments } from "@/lib/calendarAgenda";
+import { carriedOverShift, dayStatus, occurrencesForDay, nextShift, suggestedRest, workedSegments } from "@/lib/calendarAgenda";
 import type { MockEvent } from "./constants";
-import { EventDot, ShiftBadge, durationLabel, isShift, itemColour, itemName, overnightSuffix, payFor, timeLabel, type Earnings } from "./agendaShared";
+import { EventDot, ShiftBadge, durationLabel, isShift, itemColour, itemName, overnightSuffix, partTimeLabel, payFor, timeLabel, type Earnings } from "./agendaShared";
 
 interface Props {
   day: Date;
@@ -29,7 +29,7 @@ export function DayStatusView({ day, events, earnings, onEventClick, onAddShift,
   const S = STATUS[status];
   const segs = workedSegments(events, day);
   const rest = suggestedRest(events, day);
-  const items = itemsForDay(events, day);
+  const items = occurrencesForDay(events, day);
   const carried = carriedOverShift(events, day);
   const coming = nextShift(events, addDays(startOfDay(day), 1));
   const d0 = startOfDay(day).getTime();
@@ -86,8 +86,9 @@ export function DayStatusView({ day, events, earnings, onEventClick, onAddShift,
             </li>
           )}
           {items.length === 0 && !carried && <li className="text-sm text-muted-foreground">Nothing planned today.</li>}
-          {items.map((e) => {
+          {items.map(({ item: e, part }) => {
             const pay = payFor(e, earnings);
+            const single = part === "single";
             return (
               <li key={e.id}>
                 <button type="button" onClick={() => onEventClick(e)} className="flex w-full min-w-0 items-start gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left hover:bg-muted/60">
@@ -95,9 +96,10 @@ export function DayStatusView({ day, events, earnings, onEventClick, onAddShift,
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{itemName(e)}{e.source === "google" && <span className="text-muted-foreground"> · Google</span>}</p>
                     <p className="text-xs text-muted-foreground">
-                      {timeLabel(e)}{e.end && timeLabel(e) !== "All day" && !overnightSuffix(e) ? `–${format(e.end, "HH:mm")}` : ""}
-                      {overnightSuffix(e) && ` ${overnightSuffix(e)}`}
-                      {durationLabel(e) && ` · ${durationLabel(e)}`}
+                      {!single && partTimeLabel(e, part)}
+                      {single && timeLabel(e)}{single && e.end && timeLabel(e) !== "All day" && !overnightSuffix(e) ? `–${format(e.end, "HH:mm")}` : ""}
+                      {single && overnightSuffix(e) && ` ${overnightSuffix(e)}`}
+                      {single && durationLabel(e) && ` · ${durationLabel(e)}`}
                       {pay && ` · est. ${pay}`}
                     </p>
                     {e.notes && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{e.notes}</p>}

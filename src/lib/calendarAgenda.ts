@@ -2,7 +2,9 @@
  * Pure helpers for the agenda-style calendar (week list, day status, month badges).
  * Rule: a shift belongs to its START day for lists, badges and totals; it is
  * never split or counted twice. Overnight portions only appear on the next
- * day as "continuing"/recovery context.
+ * day as "continuing"/recovery context. Only non-shift events that are longer
+ * than 24h (or all-day over several days) are listed on every day they cover,
+ * via occurrencesForDay; they never enter worked-hours or pay totals.
  */
 import { addDays, isSameDay, startOfDay } from "date-fns";
 
@@ -17,6 +19,8 @@ export interface AgendaItem {
   isPayday?: boolean;
   iconColor?: string;
   notes?: string;
+  /** Explicit all-day flag (events only; shifts keep the time-based rule). */
+  allDay?: boolean;
 }
 
 const HOUR = 3_600_000;
@@ -34,6 +38,7 @@ export function isWorkedShift(e: AgendaItem): boolean {
 }
 
 export function isTimed(e: AgendaItem): boolean {
+  if (e.allDay && !isShift(e)) return false;
   const ms = e.end.getTime() - e.start.getTime();
   // all-day items are stored as 00:00–23:59 on the same day
   const allDayLike =
@@ -61,6 +66,68 @@ export function itemsForDay<T extends AgendaItem>(items: T[], day: Date): T[] {
   return items
     .filter((e) => isSameDay(e.start, day))
     .sort((a, b) => a.start.getTime() - b.start.getTime());
+}
+
+/**
+ * Does this item spread across the days it covers? Never a shift (overnight
+ * shifts stay on their start day). Only all-day events covering more than one
+ * calendar day, or timed events longer than 24 hours.
+ */
+export function spansDays(e: AgendaItem): boolean {
+  if (isShift(e)) return false;
+  const ms = e.end.getTime() - e.start.getTime();
+  if (ms <= 0) return false;
+  if (e.allDay) return !isSameDay(e.start, new Date(e.end.getTime() - 1));
+  return ms > 24 * HOUR;
+}
+
+/** How an item reads on one day: "single" = normal; otherwise the part of a multi-day event. */
+export type DayPart = "single" | "from" | "allDay" | "until";
+
+export interface Occurrence<T extends AgendaItem> {
+  item: T;
+  part: DayPart;
+}
+
+/** The part of `e` shown on `day`, or null when it doesn't appear that day. */
+export function dayPart(e: AgendaItem, day: Date): DayPart | null {
+  if (!spansDays(e)) return isSameDay(e.start, day) ? "single" : null;
+  const d0 = startOfDay(day).getTime();
+  const d1 = addDays(startOfDay(day), 1).getTime();
+  const s = e.start.getTime();
+  const en = e.end.getTime();
+  if (s >= d1 || en <= d0) return null;
+  if (e.allDay) return "allDay";
+  const startsBefore = s <= d0;
+  const endsAfter = en >= d1 - 60_000;
+  if (startsBefore && endsAfter) return "allDay";
+  return startsBefore ? "until" : "from";
+}
+
+/**
+ * Everything to list on `day`: items starting that day plus multi-day events
+ * covering it. Continuing events come first, then by start time.
+ */
+export function occurrencesForDay<T extends AgendaItem>(items: T[], day: Date): Occurrence<T>[] {
+  const d0 = startOfDay(day).getTime();
+  const out: Occurrence<T>[] = [];
+  for (const item of items) {
+    const part = dayPart(item, day);
+    if (part) out.push({ item, part });
+  }
+  const key = (o: Occurrence<T>) => Math.max(o.item.start.getTime(), d0 - 1);
+  return out.sort((a, b) => key(a) - key(b) || a.item.start.getTime() - b.item.start.getTime());
+}
+
+/**
+ * Hours of `e` to count inside [from, to) for balance charts: a multi-day event
+ * counts only the part inside the window; anything else counts whole, once, on its start.
+ */
+export function hoursWithin(e: AgendaItem, from: Date, to: Date): number {
+  const a = from.getTime();
+  const b = to.getTime();
+  if (spansDays(e)) return Math.max(0, Math.min(e.end.getTime(), b) - Math.max(e.start.getTime(), a)) / HOUR;
+  return e.start.getTime() >= a && e.start.getTime() < b ? durationHours(e) : 0;
 }
 
 /** Overnight shift from the previous day that ends on `day`, if any (latest ending). */
@@ -228,8 +295,8 @@ export function fitLabel(candidates: string[], fits: (text: string) => boolean):
 }
 
 /** Month cell layout: shifts first, then other items (each by start), capped at `max` with an overflow count. */
-export function monthCellItems<T extends AgendaItem>(items: T[], day: Date, max: number): { visible: T[]; more: number } {
-  const all = itemsForDay(items, day);
-  const ordered = [...all.filter(isShift), ...all.filter((e) => !isShift(e))];
+export function monthCellItems<T extends AgendaItem>(items: T[], day: Date, max: number): { visible: Occurrence<T>[]; more: number } {
+  const all = occurrencesForDay(items, day);
+  const ordered = [...all.filter((o) => isShift(o.item)), ...all.filter((o) => !isShift(o.item))];
   return { visible: ordered.slice(0, max), more: Math.max(0, ordered.length - max) };
 }

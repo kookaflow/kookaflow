@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import {
   format,
-  isSameDay,
   differenceInMinutes,
   startOfDay,
   endOfDay,
 } from "date-fns";
 import { type MockEvent } from "./constants";
+import { occurrencesForDay } from "@/lib/calendarAgenda";
 import type { ShiftType } from "@/types/event";
 import { CATEGORY_LIST, getCategoryConfig, getShiftConfig, badgeTextColour } from "@/lib/shiftConfig";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -51,13 +51,8 @@ function nudgeFor(opts: {
 }
 
 export function TodayPanel({ date, events, onEventClick }: Props) {
-  const dayEvents = useMemo(
-    () =>
-      events
-        .filter((e) => isSameDay(e.start, date))
-        .sort((a, b) => +a.start - +b.start),
-    [events, date],
-  );
+  const dayOccurrences = useMemo(() => occurrencesForDay(events, date), [events, date]);
+  const dayEvents = useMemo(() => dayOccurrences.map((o) => o.item), [dayOccurrences]);
 
   const chartData = useMemo(() => {
     const start = startOfDay(date);
@@ -190,7 +185,7 @@ export function TodayPanel({ date, events, onEventClick }: Props) {
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
-                {dayEvents.map((e) => {
+                {dayOccurrences.map(({ item: e, part }) => {
                   const cat = getCategoryConfig(e.category);
                   const Icon = cat.Icon;
                   const evShift = getShiftConfig(e.shiftType);
@@ -218,7 +213,13 @@ export function TodayPanel({ date, events, onEventClick }: Props) {
                           </p>
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            {format(e.start, "h:mm a")} – {format(e.end, "h:mm a")}
+                            {part === "single"
+                              ? `${format(e.start, "h:mm a")} – ${format(e.end, "h:mm a")}`
+                              : part === "from"
+                                ? `from ${format(e.start, "h:mm a")}`
+                                : part === "until"
+                                  ? `until ${format(e.end, "h:mm a")}`
+                                  : "All day"}
                           </p>
                           {evShift && (
                             <span

@@ -16,6 +16,8 @@ export interface MockEvent {
   recurrence?: Recurrence;
   isPayday?: boolean;
   source?: "shiftsync" | "google";
+  /** All-day flag for events (used to spread multi-day events across days). */
+  allDay?: boolean;
   externalUrl?: string;
   /** Google Calendar colour for synced events. */
   googleColor?: string;

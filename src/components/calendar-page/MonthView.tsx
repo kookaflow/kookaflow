@@ -4,10 +4,10 @@ import {
   isSameMonth, isSameDay, isToday, isBefore, startOfToday, format, addDays,
 } from "date-fns";
 import { type MockEvent } from "./constants";
-import { isTimed, itemsForDay, monthCellItems, periodTotals } from "@/lib/calendarAgenda";
+import { monthCellItems, occurrencesForDay, periodTotals } from "@/lib/calendarAgenda";
 import { cn } from "@/lib/utils";
 import { DayPanel } from "./DayPanel";
-import { PeriodFooter, isShift, itemColour, itemName, timeLabel, type Earnings } from "./agendaShared";
+import { PeriodFooter, isShift, itemColour, itemName, partChipTime, timeLabel, type Earnings } from "./agendaShared";
 import { ShiftChip } from "./ShiftChip";
 import { EventChip } from "./EventChip";
 import { useShiftTemplates } from "@/providers/ShiftTemplatesProvider";
@@ -63,7 +63,7 @@ export function MonthView({ cursor, selected, events, openDay, earnings, onSelec
             <Fragment key={week[0].toISOString()}>
               <div className="grid min-h-[64px] flex-1 grid-cols-7 gap-px sm:gap-0.5">
                 {week.map((day) => {
-                  const items = itemsForDay(events, day);
+                  const items = occurrencesForDay(events, day).map((o) => o.item);
                   const shifts = items.filter(isShift);
                   const others = items.filter((e) => !isShift(e));
                   const cell = monthCellItems(events, day, maxItems);
@@ -86,12 +86,12 @@ export function MonthView({ cursor, selected, events, openDay, earnings, onSelec
                         {format(day, "d")}
                       </span>
                       <span className="flex w-full min-w-0 flex-col gap-0.5">
-                        {cell.visible.map((s) => {
+                        {cell.visible.map(({ item: s, part }) => {
                           const name = s.title || itemName(s);
                           return isShift(s) ? (
                             <ShiftChip key={s.id} name={name} siblingNames={templateNames} override={overrideFor(name)} time={timeLabel(s)} colour={itemColour(s)} />
                           ) : (
-                            <EventChip key={s.id} title={name} time={isTimed(s) ? timeLabel(s) : null} colour={itemColour(s)} />
+                            <EventChip key={s.id} title={name} time={partChipTime(s, part)} colour={itemColour(s)} />
                           );
                         })}
                         {cell.more > 0 && <span className="px-0.5 text-[10px] font-medium leading-none text-muted-foreground">+{cell.more} more</span>}

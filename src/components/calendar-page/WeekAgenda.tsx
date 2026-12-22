@@ -1,9 +1,9 @@
 import { format, isSameDay, isToday } from "date-fns";
 import { cn } from "@/lib/utils";
-import { carriedOverShift, itemsForDay, periodTotals } from "@/lib/calendarAgenda";
+import { carriedOverShift, occurrencesForDay, periodTotals } from "@/lib/calendarAgenda";
 import type { MockEvent } from "./constants";
 import { DayPanel } from "./DayPanel";
-import { EventDot, PeriodFooter, ShiftBadge, durationLabel, isShift, itemName, overnightSuffix, timeLabel, type Earnings } from "./agendaShared";
+import { EventDot, PeriodFooter, ShiftBadge, durationLabel, isShift, itemName, overnightSuffix, partTimeLabel, type Earnings } from "./agendaShared";
 
 interface Props {
   days: Date[];
@@ -24,7 +24,8 @@ export function WeekAgenda({ days, events, openDay, earnings, onDayTap, onEventC
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-2 sm:px-4">
         <ul className="flex flex-col gap-1">
           {days.map((day) => {
-            const items = itemsForDay(events, day);
+            const items = occurrencesForDay(events, day);
+            const wide = items.some((o) => o.part === "from" || o.part === "until");
             const carried = carriedOverShift(events, day);
             const today = isToday(day);
             const open = !!openDay && isSameDay(openDay, day);
@@ -49,15 +50,15 @@ export function WeekAgenda({ days, events, openDay, earnings, onDayTap, onEventC
                       <span className="truncate text-xs text-muted-foreground">Off from {format(carried.end, "HH:mm")} · recovery day</span>
                     )}
                     {items.length === 0 && !carried && <span className="text-xs text-muted-foreground">Free</span>}
-                    {items.map((e) => (
+                    {items.map(({ item: e, part }) => (
                       <span key={e.id} className="flex min-w-0 items-center gap-2 text-sm">
-                        <span className="w-11 shrink-0 tabular-nums text-xs text-muted-foreground">{timeLabel(e)}</span>
+                        <span className={cn("shrink-0 whitespace-nowrap tabular-nums text-xs text-muted-foreground", wide ? "w-[4.25rem]" : "w-11")}>{partTimeLabel(e, part)}</span>
                         {isShift(e) ? <ShiftBadge event={e} /> : <EventDot event={e} className="mx-2.5" />}
                         <span className="min-w-0 flex-1 truncate">
                           <span className="font-medium">{itemName(e)}</span>
-                          {overnightSuffix(e) && <span className="ml-1 text-xs text-muted-foreground">{overnightSuffix(e)}</span>}
+                          {part === "single" && overnightSuffix(e) && <span className="ml-1 text-xs text-muted-foreground">{overnightSuffix(e)}</span>}
                         </span>
-                        {durationLabel(e) && <span className="shrink-0 text-xs text-muted-foreground">{durationLabel(e)}</span>}
+                        {part === "single" && durationLabel(e) && <span className="shrink-0 text-xs text-muted-foreground">{durationLabel(e)}</span>}
                       </span>
                     ))}
                   </div>

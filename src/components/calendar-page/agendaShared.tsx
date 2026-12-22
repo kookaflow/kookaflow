@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { getCategoryConfig, getShiftConfig, ensureReadableBadgeColour, badgeTextColour } from "@/lib/shiftConfig";
 import { GOOGLE_DEFAULT_COLOR } from "@/lib/googleColors";
-import { durationHours, formatHours, isOvernight, isShift, isTimed, isWorkedShift, shiftInitials } from "@/lib/calendarAgenda";
+import { durationHours, formatHours, isOvernight, isShift, isTimed, isWorkedShift, shiftInitials, type DayPart } from "@/lib/calendarAgenda";
 import type { MockEvent } from "./constants";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +60,22 @@ export function EventDot({ event, className }: { event: MockEvent; className?: s
 
 export function timeLabel(e: MockEvent): string {
   return isTimed(e) ? format(e.start, "HH:mm") : "All day";
+}
+
+/** Time wording for one day of an item: "from 08:00", "All day", "until 16:00"; normal items keep their start time. */
+export function partTimeLabel(e: MockEvent, part: DayPart): string {
+  if (part === "from") return `from ${format(e.start, "HH:mm")}`;
+  if (part === "until") return `until ${format(e.end, "HH:mm")}`;
+  if (part === "allDay") return "All day";
+  return timeLabel(e);
+}
+
+/** Short time for a month chip: start on the first day, "→16:00" on the last, none in between. */
+export function partChipTime(e: MockEvent, part: DayPart): string | null {
+  if (part === "from") return format(e.start, "HH:mm");
+  if (part === "until") return `→${format(e.end, "HH:mm")}`;
+  if (part === "allDay") return null;
+  return isTimed(e) ? timeLabel(e) : null;
 }
 
 export function overnightSuffix(e: MockEvent): string | null {
