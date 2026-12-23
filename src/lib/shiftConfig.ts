@@ -120,7 +120,8 @@ function relativeLuminance(colour: string): number | null {
 export function badgeTextColour(bg: string): string {
   const L = relativeLuminance(bg);
   if (L === null) return "#FFFFFF";
-  return L > 0.45 ? "#1F2937" : "#FFFFFF";
+  // Above 0.3 white text drops under 3:1 (gold, green, lime), so use dark text.
+  return L > 0.3 ? "#1F2937" : "#FFFFFF";
 }
 
 export function getShiftConfig(type: string | null | undefined): ShiftConfig | null {

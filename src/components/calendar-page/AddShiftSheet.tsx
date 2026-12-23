@@ -8,6 +8,7 @@ import { useEvents } from "@/providers/EventsProvider";
 import { buildDraftFromStamp } from "@/providers/StampProvider";
 import { overlapsExisting, shiftInitials, templateRange } from "@/lib/calendarAgenda";
 import { badgeTextColour } from "@/lib/shiftConfig";
+import { fmtClock, useTimeFormat } from "@/lib/timeFormat";
 import type { ShiftType } from "@/types/event";
 import type { MockEvent } from "./constants";
 
@@ -21,6 +22,7 @@ interface Props {
 export function AddShiftSheet({ day, events, onOpenChange, onCustomTimes }: Props) {
   const { all } = useAllShiftTypes();
   const { createEvent } = useEvents();
+  useTimeFormat();
   const options = all.filter((o) => !o.isPayday && o.systemKey !== "travel");
 
   const add = async (o: ShiftOption) => {
@@ -32,7 +34,7 @@ export function AddShiftSheet({ day, events, onOpenChange, onCustomTimes }: Prop
             id: o.id, kind: "shift", label: o.label, shortLabel: o.shortLabel, colour: o.colour, Icon: o.Icon,
             shiftType: (o.systemKey ?? null) as ShiftType | null, category: o.category, allDay: o.isAllDay,
             startTime: o.defaultStart ?? undefined, endTime: o.defaultEnd ?? undefined,
-            overnight: o.overnight, iconName: o.iconName,
+            overnight: o.overnight, iconName: o.iconName, templateId: o.templateId,
           },
           day,
         ),
@@ -64,7 +66,7 @@ export function AddShiftSheet({ day, events, onOpenChange, onCustomTimes }: Prop
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{o.label}</span>
                   {overlaps && <span className="shrink-0 rounded-full bg-destructive/15 px-2 py-0.5 text-[10px] font-semibold text-destructive">Overlaps</span>}
                   <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {range ? `${o.defaultStart}–${o.defaultEnd}` : "All day"}
+                    {range ? `${fmtClock(o.defaultStart!)}–${fmtClock(o.defaultEnd!)}` : "All day"}
                   </span>
                 </button>
               </li>

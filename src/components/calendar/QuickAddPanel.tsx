@@ -30,6 +30,7 @@ export function QuickAddPanel({ onOpenDetailedEvent }: Props) {
     startTime: t.defaultStart ?? undefined,
     endTime: t.defaultEnd ?? undefined,
     iconName: t.iconName,
+    templateId: t.templateId,
   }));
 
   const shiftItems = [...SHIFT_STAMPS, ...customStamps];

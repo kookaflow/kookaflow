@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Search, Trash2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useShiftTemplates } from "@/providers/ShiftTemplatesProvider";
+import { clockRange, useTimeFormat } from "@/lib/timeFormat";
 import { SHIFT_STAMPS, LEAVE_STAMPS, type StampDef } from "@/lib/stamps";
 import { ShiftEditorSheet } from "@/components/shifts/ShiftEditorSheet";
 import type { ShiftTemplateDTO } from "@/lib/shift-templates.functions";
@@ -29,12 +30,12 @@ function durationLabel(start?: string | null, end?: string | null) {
 }
 
 function timeRange(start?: string | null, end?: string | null) {
-  if (!start || !end) return "All day";
-  return `${start.slice(0, 5)} – ${end.slice(0, 5)}`;
+  return clockRange(start, end);
 }
 
 function ShiftsPage() {
   const { templates, remove } = useShiftTemplates();
+  useTimeFormat();
   const [search, setSearch] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<ShiftTemplateDTO | null>(null);
@@ -170,7 +171,7 @@ function BuiltinRow({ stamp }: { stamp: StampDef }) {
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium truncate">{stamp.label}</div>
         <div className="text-xs text-muted-foreground">
-          {stamp.allDay ? "All day" : `${stamp.startTime} – ${stamp.endTime}`}
+          {stamp.allDay ? "All day" : clockRange(stamp.startTime, stamp.endTime)}
           {!stamp.allDay && stamp.startTime && stamp.endTime && (
             <> · {durationLabel(stamp.startTime, stamp.endTime)}</>
           )}

@@ -45,7 +45,7 @@ interface Ctx {
 const EventsContext = createContext<Ctx | null>(null);
 
 const EVENT_COLUMNS =
-  "id,title,category,start_time,end_time,is_all_day,is_payday,shift_type,shift_role,location,notes,icon_name,icon_color,split_shift_first_start,split_shift_first_end,split_shift_break_duration,split_shift_second_start,split_shift_second_end,travel_duration_minutes,hourly_rate,calculated_earnings,is_recurring,recurrence_pattern,recurrence_days,recurrence_end_date,recurrence_excluded_dates,recurrence_group_id";
+  "id,title,category,start_time,end_time,is_all_day,is_payday,shift_type,shift_role,location,notes,icon_name,icon_color,split_shift_first_start,split_shift_first_end,split_shift_break_duration,split_shift_second_start,split_shift_second_end,travel_duration_minutes,hourly_rate,calculated_earnings,is_recurring,recurrence_pattern,recurrence_days,recurrence_end_date,recurrence_excluded_dates,recurrence_group_id,template_id,look_customised";
 
 function rowsToDtos(data: Awaited<ReturnType<typeof queryEvents>>["data"]): EventDTO[] {
   return (data ?? []).map((row) => ({
@@ -76,6 +76,8 @@ function rowsToDtos(data: Awaited<ReturnType<typeof queryEvents>>["data"]): Even
     recurrenceEndDate: row.recurrence_end_date,
     recurrenceExcludedDates: row.recurrence_excluded_dates,
     recurrenceGroupId: row.recurrence_group_id,
+    templateId: row.template_id,
+    lookCustomised: row.look_customised,
   }));
 }
 
@@ -104,6 +106,8 @@ function inputToRow(input: EventInput, userId: string) {
     notes: input.notes,
     icon_name: input.iconName,
     icon_color: input.iconColor,
+    template_id: input.templateId,
+    look_customised: input.lookCustomised,
     split_shift_first_start: input.splitFirstStart,
     split_shift_first_end: input.splitFirstEnd,
     split_shift_break_duration: input.splitBreakMinutes,
@@ -237,6 +241,8 @@ function dtoToCalendarEvent(d: EventDTO): CalendarEvent {
     allDay: d.isAllDay,
     iconName: d.iconName ?? undefined,
     iconColor: d.iconColor ?? undefined,
+    templateId: d.templateId ?? null,
+    lookCustomised: !!d.lookCustomised,
     notes: d.notes ?? undefined,
     isPayday: d.isPayday,
     shift: hasShift
@@ -294,6 +300,8 @@ function draftToInput(draft: EventDraft) {
     notes: draft.notes ?? null,
     iconName: draft.iconName ?? null,
     iconColor: draft.iconColor ?? draft.iconGradient ?? null,
+    templateId: draft.templateId ?? null,
+    lookCustomised: !!draft.templateId && !!draft.lookCustomised,
     travelDurationMinutes: draft.travelDurationMinutes ?? null,
     splitFirstStart: shift?.split?.firstStart ?? null,
     splitFirstEnd: shift?.split?.firstEnd ?? null,

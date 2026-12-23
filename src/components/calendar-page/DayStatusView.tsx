@@ -3,7 +3,8 @@ import { BedDouble, Briefcase, Moon, Plus, Sunrise } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { carriedOverShift, dayStatus, occurrencesForDay, nextShift, suggestedRest, workedSegments } from "@/lib/calendarAgenda";
 import type { MockEvent } from "./constants";
-import { EventDot, ShiftBadge, durationLabel, isShift, itemColour, itemName, overnightSuffix, partTimeLabel, payFor, timeLabel, type Earnings } from "./agendaShared";
+import { fmtTime } from "@/lib/timeFormat";
+import { EventDot, ShiftBadge, durationLabel, isShift, itemColour, itemName, isBadgeItem, overnightSuffix, partTimeLabel, payFor, timeLabel, type Earnings } from "./agendaShared";
 
 interface Props {
   day: Date;
@@ -68,7 +69,7 @@ export function DayStatusView({ day, events, earnings, onEventClick, onAddShift,
             {segs.some((s) => s.fromYesterday) && <span>Faded: from yesterday</span>}
             {rest && (
               <span>
-                Suggested {rest.kind === "recovery" ? "rest" : "nap"}: {format(rest.start, "HH:mm")}–{format(rest.end, "HH:mm")}
+                Suggested {rest.kind === "recovery" ? "rest" : "nap"}: {fmtTime(rest.start)}–{fmtTime(rest.end)}
               </span>
             )}
           </div>
@@ -82,7 +83,7 @@ export function DayStatusView({ day, events, earnings, onEventClick, onAddShift,
         <ul className="flex flex-col gap-1.5">
           {carried && (
             <li className="rounded-lg border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-              Continuing: {itemName(carried)} until {format(carried.end, "HH:mm")}
+              Continuing: {itemName(carried)} until {fmtTime(carried.end)}
             </li>
           )}
           {items.length === 0 && !carried && <li className="text-sm text-muted-foreground">Nothing planned today.</li>}
@@ -92,12 +93,12 @@ export function DayStatusView({ day, events, earnings, onEventClick, onAddShift,
             return (
               <li key={e.id}>
                 <button type="button" onClick={() => onEventClick(e)} className="flex w-full min-w-0 items-start gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left hover:bg-muted/60">
-                  {isShift(e) ? <ShiftBadge event={e} /> : <EventDot event={e} className="mx-2.5 mt-2" />}
+                  {isBadgeItem(e) ? <ShiftBadge event={e} /> : <EventDot event={e} className="mx-2.5 mt-2" />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{itemName(e)}{e.source === "google" && <span className="text-muted-foreground"> · Google</span>}</p>
                     <p className="text-xs text-muted-foreground">
                       {!single && partTimeLabel(e, part)}
-                      {single && timeLabel(e)}{single && e.end && timeLabel(e) !== "All day" && !overnightSuffix(e) ? `–${format(e.end, "HH:mm")}` : ""}
+                      {single && timeLabel(e)}{single && e.end && timeLabel(e) !== "All day" && !overnightSuffix(e) ? `–${fmtTime(e.end)}` : ""}
                       {single && overnightSuffix(e) && ` ${overnightSuffix(e)}`}
                       {single && durationLabel(e) && ` · ${durationLabel(e)}`}
                       {pay && ` · est. ${pay}`}
@@ -118,7 +119,7 @@ export function DayStatusView({ day, events, earnings, onEventClick, onAddShift,
 
         {coming && (
           <p className="text-sm text-muted-foreground">
-            Coming up: <span className="font-medium text-foreground">{itemName(coming)}</span> · {format(coming.start, "EEE HH:mm")}
+            Coming up: <span className="font-medium text-foreground">{itemName(coming)}</span> · {`${format(coming.start, "EEE")} ${fmtTime(coming.start)}`}
           </p>
         )}
       </div>

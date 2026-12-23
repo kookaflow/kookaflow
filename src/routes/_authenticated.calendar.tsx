@@ -22,6 +22,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { MonthView } from "@/components/calendar-page/MonthView";
+import { useEntryLook, type ResolvedLook } from "@/hooks/useEntryLook";
+import { fmtTime, useTimeFormat } from "@/lib/timeFormat";
 import { WeekAgenda } from "@/components/calendar-page/WeekAgenda";
 import { DayStatusView } from "@/components/calendar-page/DayStatusView";
 import { AddShiftSheet } from "@/components/calendar-page/AddShiftSheet";
@@ -169,8 +171,10 @@ function CalendarPageInner() {
   const [googleDetail, setGoogleDetail] = useState<MockEvent | null>(null);
   const { selected: stamp, applyStamp, panelOpen } = useStamp();
 
+  const lookOf = useEntryLook();
+  useTimeFormat();
   const events = useMemo(() => {
-    const local = rawEvents.map(toMockEvent);
+    const local = rawEvents.map((e) => toMockEvent(e, lookOf(e)));
     const google: MockEvent[] = googleEvents.map((g) => ({
       id: `google:${g.id}`,
       title: g.summary ?? "(no title)",
@@ -185,7 +189,7 @@ function CalendarPageInner() {
       googleColor: g.color ?? undefined,
     }));
     return [...local, ...google];
-  }, [rawEvents, googleEvents]);
+  }, [rawEvents, googleEvents, lookOf]);
 
   const handleDaySelect = (d: Date) => {
     if (stamp) {
@@ -540,7 +544,7 @@ function CalendarPageInner() {
               </p>
               <p>
                 <span className="text-muted-foreground">Time:</span>{" "}
-                {fmt(googleDetail.start, "h:mm a")} – {fmt(googleDetail.end, "h:mm a")}
+                {fmtTime(googleDetail.start)} – {fmtTime(googleDetail.end)}
               </p>
               {googleDetail.location && (
                 <p>
@@ -580,7 +584,7 @@ function utcDateAsLocal(iso: string): Date {
   return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate());
 }
 
-function toMockEvent(e: CalendarEvent): MockEvent {
+function toMockEvent(e: CalendarEvent, look: ResolvedLook): MockEvent {
   // Custom-template shifts have shiftType === "custom" in app state but no
   // matching system shift colour/icon. Surface them as `undefined` so the
   // month/week views fall through to the event's own iconColor + iconName.
@@ -591,16 +595,19 @@ function toMockEvent(e: CalendarEvent): MockEvent {
       : undefined;
   return {
     id: e.id,
-    title: e.title,
+    title: look.name,
+    // Stored category: drives shift detection and hours/pay totals, never the template.
     category: e.category,
+    displayCategory: look.category,
+    fromTemplate: look.fromTemplate,
     start: new Date(e.start),
     end: new Date(e.end),
     allDay: !!e.allDay,
     shiftType: mockShiftType,
     location: e.shift?.location,
     notes: e.notes,
-    iconName: e.iconName as IconName | undefined,
-    iconColor: e.iconColor,
+    iconName: (look.iconName ?? undefined) as IconName | undefined,
+    iconColor: look.colour,
     recurrence: e.recurrencePattern
       ? e.recurrencePattern === "custom"
         ? { kind: "custom", days: (e.recurrenceDays ?? []).map(weekdayKeyToIndex).filter((n): n is number => n != null) }

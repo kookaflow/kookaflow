@@ -20,6 +20,9 @@ import type {
 } from "@/types/event";
 import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useEntryLook } from "@/hooks/useEntryLook";
+import { useShiftTemplates } from "@/providers/ShiftTemplatesProvider";
+import { isLookCustomised } from "@/lib/entryLook";
 import type { ShiftOption } from "@/hooks/useAllShiftTypes";
 
 interface Props {
@@ -56,15 +59,19 @@ export function EventForm({ initial, defaultStart, defaultCategory, onSubmit, on
     initial?.end ??
     new Date(new Date(start0).getTime() + 8 * 60 * 60 * 1000).toISOString();
 
-  const [title, setTitle] = useState(initial?.title ?? "");
+  // Open with the entry's resolved look, so a linked entry shows its template's current name, colour and icon.
+  const lookOf = useEntryLook();
+  const { templates } = useShiftTemplates();
+  const look0 = initial ? lookOf({ ...initial, shiftType: initial.shift?.shiftType }) : null;
+  const [title, setTitle] = useState(look0?.name ?? "");
   const [category, setCategory] = useState<CategoryId>(initial?.category ?? defaultCategory ?? "work");
   const [start, setStart] = useState(toInputDateTime(start0));
   const [end, setEnd] = useState(toInputDateTime(end0));
   const [allDay, setAllDay] = useState(initial?.allDay ?? false);
-  const [iconName, setIconName] = useState<string | undefined>(initial?.iconName);
+  const [iconName, setIconName] = useState<string | undefined>(look0 ? (look0.iconName ?? undefined) : undefined);
   const [iconGradient, setIconGradient] = useState<GradientId | undefined>(initial?.iconGradient);
-  const [iconColor, setIconColor] = useState<string | undefined>(initial?.iconColor);
-  const [customTemplateId, setCustomTemplateId] = useState<string | null>(null);
+  const [iconColor, setIconColor] = useState<string | undefined>(look0?.fromTemplate ? look0.colour : initial?.iconColor);
+  const [customTemplateId, setCustomTemplateId] = useState<string | null>(look0?.fromTemplate ? (initial?.templateId ?? null) : null);
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [shift, setShift] = useState<ShiftMeta>(initial?.shift ?? blankShift());
   const [isPayday, setIsPayday] = useState(initial?.isPayday ?? false);
@@ -122,8 +129,13 @@ export function EventForm({ initial, defaultStart, defaultCategory, onSubmit, on
       d.setDate(d.getDate() + 1);
       endISO = d.toISOString();
     }
+    // Stay linked to the template only while the entry keeps the template's name.
+    const tpl = customTemplateId ? templates.find((t) => t.id === customTemplateId) : undefined;
+    const linked = tpl && title.trim().toLowerCase() === tpl.name.trim().toLowerCase() ? tpl : undefined;
     const draft: EventDraft = {
       title: title.trim(),
+      templateId: linked?.id ?? null,
+      lookCustomised: linked ? isLookCustomised({ iconColor, iconName }, linked) : false,
       category,
       start: fromInputDateTime(start),
       end: endISO,

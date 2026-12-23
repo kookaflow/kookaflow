@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Briefcase, MapPin, X } from "lucide-react";
 import { useEvents } from "@/providers/EventsProvider";
+import { fmtTime } from "@/lib/timeFormat";
 import { getEventColour } from "@/lib/shiftConfig";
 import type { CalendarEvent } from "@/types/event";
 
@@ -51,7 +52,7 @@ function isShiftAlertEnabled(): boolean {
 }
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return fmtTime(new Date(iso));
 }
 
 function todayKey() {

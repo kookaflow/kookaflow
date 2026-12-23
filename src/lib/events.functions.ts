@@ -87,6 +87,8 @@ export type EventDTO = {
   recurrenceEndDate: string | null;
   recurrenceExcludedDates: string[] | null;
   recurrenceGroupId: string | null;
+  templateId?: string | null;
+  lookCustomised?: boolean;
 };
 
 const ROW_COLS =

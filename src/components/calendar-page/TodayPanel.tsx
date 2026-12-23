@@ -6,9 +6,11 @@ import {
   endOfDay,
 } from "date-fns";
 import { type MockEvent } from "./constants";
+import { itemColour, itemIcon, itemName } from "./agendaShared";
+import { fmtTime, useTimeFormat } from "@/lib/timeFormat";
 import { occurrencesForDay } from "@/lib/calendarAgenda";
 import type { ShiftType } from "@/types/event";
-import { CATEGORY_LIST, getCategoryConfig, getShiftConfig, badgeTextColour } from "@/lib/shiftConfig";
+import { CATEGORY_LIST, getShiftConfig, badgeTextColour } from "@/lib/shiftConfig";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sparkles, Lightbulb } from "lucide-react";
 
@@ -51,6 +53,7 @@ function nudgeFor(opts: {
 }
 
 export function TodayPanel({ date, events, onEventClick }: Props) {
+  useTimeFormat();
   const dayOccurrences = useMemo(() => occurrencesForDay(events, date), [events, date]);
   const dayEvents = useMemo(() => dayOccurrences.map((o) => o.item), [dayOccurrences]);
 
@@ -63,7 +66,9 @@ export function TodayPanel({ date, events, onEventClick }: Props) {
       const en = e.end < end ? e.end : end;
       const mins = differenceInMinutes(en, s);
       if (mins <= 0) continue;
-      totals[e.category] = (totals[e.category] || 0) + mins / 60;
+      // Non-working template items (gym, school events) count as Personal, not Rest / Sleep.
+      const key = e.displayCategory ?? e.category;
+      totals[key] = (totals[key] || 0) + mins / 60;
     }
     return CATEGORY_LIST.map((c) => ({
       id: c.id,
@@ -122,8 +127,8 @@ export function TodayPanel({ date, events, onEventClick }: Props) {
                   {shiftStyle.label} shift
                 </p>
                 <p className="truncate text-sm font-semibold">
-                  {format(shiftEvent.start, "h:mm a")} –{" "}
-                  {format(shiftEvent.end, "h:mm a")}
+                  {fmtTime(shiftEvent.start)} –{" "}
+                  {fmtTime(shiftEvent.end)}
                 </p>
               </div>
               <span className="text-sm font-bold tabular-nums">
@@ -186,8 +191,8 @@ export function TodayPanel({ date, events, onEventClick }: Props) {
             ) : (
               <ul className="flex flex-col gap-2">
                 {dayOccurrences.map(({ item: e, part }) => {
-                  const cat = getCategoryConfig(e.category);
-                  const Icon = cat.Icon;
+                  const colour = itemColour(e);
+                  const Icon = itemIcon(e);
                   const evShift = getShiftConfig(e.shiftType);
                   return (
                     <li key={e.id}>
@@ -198,7 +203,7 @@ export function TodayPanel({ date, events, onEventClick }: Props) {
                       >
                         <span
                           className="flex size-9 shrink-0 items-center justify-center rounded-lg"
-                          style={{ backgroundColor: cat.colour, color: badgeTextColour(cat.colour) }}
+                          style={{ backgroundColor: colour, color: badgeTextColour(colour) }}
                         >
                           <Icon className="size-4" />
                         </span>
@@ -206,19 +211,19 @@ export function TodayPanel({ date, events, onEventClick }: Props) {
                           <div className="flex items-center gap-2">
                             <span
                               className="size-1.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: cat.colour }}
+                              style={{ backgroundColor: colour }}
                             />
                           <p className="truncate text-sm font-medium">
-                            {e.title}
+                            {itemName(e)}
                           </p>
                           </div>
                           <p className="text-xs text-muted-foreground">
                             {part === "single"
-                              ? `${format(e.start, "h:mm a")} – ${format(e.end, "h:mm a")}`
+                              ? `${fmtTime(e.start)} – ${fmtTime(e.end)}`
                               : part === "from"
-                                ? `from ${format(e.start, "h:mm a")}`
+                                ? `from ${fmtTime(e.start)}`
                                 : part === "until"
-                                  ? `until ${format(e.end, "h:mm a")}`
+                                  ? `until ${fmtTime(e.end)}`
                                   : "All day"}
                           </p>
                           {evShift && (

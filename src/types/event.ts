@@ -64,6 +64,10 @@ export interface CalendarEvent {
   iconGradient?: GradientId;
   iconColor?: string;
   colorTag?: string;
+  /** Shift template this entry was made from, if any. */
+  templateId?: string | null;
+  /** True when the colour or icon was picked by hand on this entry. */
+  lookCustomised?: boolean;
   notes?: string;
   shift?: ShiftMeta;
   isPayday?: boolean;

@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { occurrencesForDay, carriedOverShift } from "@/lib/calendarAgenda";
 import { cn } from "@/lib/utils";
 import type { MockEvent } from "./constants";
-import { EventDot, ShiftBadge, durationLabel, isShift, itemName, overnightSuffix, partTimeLabel } from "./agendaShared";
+import { fmtTime } from "@/lib/timeFormat";
+import { EventDot, ShiftBadge, durationLabel, isShift, itemName, isBadgeItem, overnightSuffix, partTimeLabel } from "./agendaShared";
 
 interface Props {
   day: Date;
@@ -30,7 +31,7 @@ export function DayPanel({ day, events, onEventClick, onAddShift, onAddEvent, on
       </div>
       {carried && (
         <p className="mb-1 truncate px-1 text-[11px] text-muted-foreground">
-          Continuing: {itemName(carried)} until {format(carried.end, "HH:mm")}
+          Continuing: {itemName(carried)} until {fmtTime(carried.end)}
         </p>
       )}
       {items.length === 0 ? (
@@ -45,7 +46,7 @@ export function DayPanel({ day, events, onEventClick, onAddShift, onAddEvent, on
                 className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs hover:bg-muted"
               >
                 <span className={cn("shrink-0 whitespace-nowrap tabular-nums text-muted-foreground", wide ? "w-[4.25rem]" : "w-10")}>{partTimeLabel(e, part)}</span>
-                {isShift(e) ? <ShiftBadge event={e} /> : <EventDot event={e} className="mx-2.5" />}
+                {isBadgeItem(e) ? <ShiftBadge event={e} /> : <EventDot event={e} className="mx-2.5" />}
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {itemName(e)}
                   {e.source === "google" && <span className="text-muted-foreground"> · Google</span>}

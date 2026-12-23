@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { useTimeFormatSync } from "@/hooks/use-user-settings";
 import { EventsProvider } from "@/providers/EventsProvider";
 import { ShiftAlertWatcher } from "@/components/notifications/ShiftAlertWatcher";
 import { ShiftTemplatesProvider } from "@/providers/ShiftTemplatesProvider";
@@ -131,6 +132,7 @@ function AuthenticatedLayout() {
     };
   }, [navigate]);
 
+  useTimeFormatSync();
 
   if (status === "checking") {
     return (

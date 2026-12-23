@@ -24,6 +24,8 @@ export interface StampDef {
   overnight?: boolean;
   iconName?: string;
   isPayday?: boolean;
+  /** Shift template behind this stamp, for the user's own shift types. */
+  templateId?: string;
 }
 
 /** Build a shift stamp from a canonical SHIFT_CONFIG key. */

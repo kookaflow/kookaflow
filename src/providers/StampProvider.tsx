@@ -43,6 +43,7 @@ export function buildDraftFromStamp(stamp: StampDef, day: Date): EventDraft {
       allDay: true,
       iconName: stamp.iconName,
       iconColor: stamp.colour,
+      templateId: stamp.templateId ?? null,
       isPayday: !!stamp.isPayday,
       shift: stamp.shiftType
         ? {
@@ -68,6 +69,7 @@ export function buildDraftFromStamp(stamp: StampDef, day: Date): EventDraft {
     allDay: false,
     iconName: stamp.iconName,
     iconColor: stamp.colour,
+    templateId: stamp.templateId ?? null,
     isPayday: !!stamp.isPayday,
     shift: stamp.shiftType
       ? { shiftType: stamp.shiftType, role: "", location: "" }

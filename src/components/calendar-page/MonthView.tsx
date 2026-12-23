@@ -4,10 +4,11 @@ import {
   isSameMonth, isSameDay, isToday, isBefore, startOfToday, format, addDays,
 } from "date-fns";
 import { type MockEvent } from "./constants";
-import { monthCellItems, occurrencesForDay, periodTotals } from "@/lib/calendarAgenda";
+import { isTimed, monthCellItems, occurrencesForDay, periodTotals } from "@/lib/calendarAgenda";
+import { fmtTimeCompact } from "@/lib/timeFormat";
 import { cn } from "@/lib/utils";
 import { DayPanel } from "./DayPanel";
-import { PeriodFooter, isShift, itemColour, itemName, partChipTime, timeLabel, type Earnings } from "./agendaShared";
+import { PeriodFooter, isBadgeItem, isShift, itemColour, itemName, partChipTime, type Earnings } from "./agendaShared";
 import { ShiftChip } from "./ShiftChip";
 import { EventChip } from "./EventChip";
 import { useShiftTemplates } from "@/providers/ShiftTemplatesProvider";
@@ -88,8 +89,8 @@ export function MonthView({ cursor, selected, events, openDay, earnings, onSelec
                       <span className="flex w-full min-w-0 flex-col gap-0.5">
                         {cell.visible.map(({ item: s, part }) => {
                           const name = s.title || itemName(s);
-                          return isShift(s) ? (
-                            <ShiftChip key={s.id} name={name} siblingNames={templateNames} override={overrideFor(name)} time={timeLabel(s)} colour={itemColour(s)} />
+                          return isBadgeItem(s) ? (
+                            <ShiftChip key={s.id} name={name} siblingNames={templateNames} override={overrideFor(name)} time={isTimed(s) ? fmtTimeCompact(s.start) : "All day"} colour={itemColour(s)} />
                           ) : (
                             <EventChip key={s.id} title={name} time={partChipTime(s, part)} colour={itemColour(s)} />
                           );

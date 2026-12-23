@@ -13,6 +13,10 @@ export interface MockEvent {
   notes?: string;
   iconName?: IconName;
   iconColor?: string;
+  /** Made from one of the user's shift templates (drawn as a solid chip). */
+  fromTemplate?: boolean;
+  /** Category for display and life-balance hours; totals keep using `category`. */
+  displayCategory?: CategoryId;
   recurrence?: Recurrence;
   isPayday?: boolean;
   source?: "shiftsync" | "google";

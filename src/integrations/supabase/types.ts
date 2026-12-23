@@ -63,6 +63,7 @@ export type Database = {
           is_payday: boolean
           is_recurring: boolean
           location: string | null
+          look_customised: boolean
           notes: string | null
           recurrence_days: string[] | null
           recurrence_end_date: string | null
@@ -77,6 +78,7 @@ export type Database = {
           split_shift_second_end: string | null
           split_shift_second_start: string | null
           start_time: string
+          template_id: string | null
           title: string
           travel_duration_minutes: number | null
           unpaid_break_minutes: number | null
@@ -98,6 +100,7 @@ export type Database = {
           is_payday?: boolean
           is_recurring?: boolean
           location?: string | null
+          look_customised?: boolean
           notes?: string | null
           recurrence_days?: string[] | null
           recurrence_end_date?: string | null
@@ -112,6 +115,7 @@ export type Database = {
           split_shift_second_end?: string | null
           split_shift_second_start?: string | null
           start_time: string
+          template_id?: string | null
           title: string
           travel_duration_minutes?: number | null
           unpaid_break_minutes?: number | null
@@ -132,6 +136,7 @@ export type Database = {
           is_payday?: boolean
           is_recurring?: boolean
           location?: string | null
+          look_customised?: boolean
           notes?: string | null
           recurrence_days?: string[] | null
           recurrence_end_date?: string | null
@@ -146,6 +151,7 @@ export type Database = {
           split_shift_second_end?: string | null
           split_shift_second_start?: string | null
           start_time?: string
+          template_id?: string | null
           title?: string
           travel_duration_minutes?: number | null
           unpaid_break_minutes?: number | null
@@ -158,6 +164,13 @@ export type Database = {
             columns: ["category"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "shift_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -618,6 +631,7 @@ export type Database = {
           theme: string
           theme_mode: string
           time_format: string
+          time_format_chosen: boolean
           updated_at: string
           user_id: string
           week_starts_on: number
@@ -649,6 +663,7 @@ export type Database = {
           theme?: string
           theme_mode?: string
           time_format?: string
+          time_format_chosen?: boolean
           updated_at?: string
           user_id: string
           week_starts_on?: number
@@ -679,6 +694,7 @@ export type Database = {
           theme?: string
           theme_mode?: string
           time_format?: string
+          time_format_chosen?: boolean
           updated_at?: string
           user_id?: string
           week_starts_on?: number

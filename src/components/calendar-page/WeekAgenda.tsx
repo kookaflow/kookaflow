@@ -2,8 +2,9 @@ import { format, isSameDay, isToday } from "date-fns";
 import { cn } from "@/lib/utils";
 import { carriedOverShift, occurrencesForDay, periodTotals } from "@/lib/calendarAgenda";
 import type { MockEvent } from "./constants";
+import { fmtTime } from "@/lib/timeFormat";
 import { DayPanel } from "./DayPanel";
-import { EventDot, PeriodFooter, ShiftBadge, durationLabel, isShift, itemName, overnightSuffix, partTimeLabel, type Earnings } from "./agendaShared";
+import { EventDot, PeriodFooter, ShiftBadge, durationLabel, isShift, itemName, isBadgeItem, overnightSuffix, partTimeLabel, type Earnings } from "./agendaShared";
 
 interface Props {
   days: Date[];
@@ -47,13 +48,13 @@ export function WeekAgenda({ days, events, openDay, earnings, onDayTap, onEventC
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
                     {carried && (
-                      <span className="truncate text-xs text-muted-foreground">Off from {format(carried.end, "HH:mm")} · recovery day</span>
+                      <span className="truncate text-xs text-muted-foreground">Off from {fmtTime(carried.end)} · recovery day</span>
                     )}
                     {items.length === 0 && !carried && <span className="text-xs text-muted-foreground">Free</span>}
                     {items.map(({ item: e, part }) => (
                       <span key={e.id} className="flex min-w-0 items-center gap-2 text-sm">
                         <span className={cn("shrink-0 whitespace-nowrap tabular-nums text-xs text-muted-foreground", wide ? "w-[4.25rem]" : "w-11")}>{partTimeLabel(e, part)}</span>
-                        {isShift(e) ? <ShiftBadge event={e} /> : <EventDot event={e} className="mx-2.5" />}
+                        {isBadgeItem(e) ? <ShiftBadge event={e} /> : <EventDot event={e} className="mx-2.5" />}
                         <span className="min-w-0 flex-1 truncate">
                           <span className="font-medium">{itemName(e)}</span>
                           {part === "single" && overnightSuffix(e) && <span className="ml-1 text-xs text-muted-foreground">{overnightSuffix(e)}</span>}

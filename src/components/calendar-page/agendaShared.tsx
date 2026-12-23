@@ -1,5 +1,8 @@
-import { format } from "date-fns";
-import { getCategoryConfig, getShiftConfig, ensureReadableBadgeColour, badgeTextColour } from "@/lib/shiftConfig";
+import { Sparkles, type LucideIcon } from "lucide-react";
+import { getCategoryConfig, getShiftConfig, badgeTextColour } from "@/lib/shiftConfig";
+import { hexOrNull } from "@/lib/entryLook";
+import { iconByName } from "@/hooks/useEntryLook";
+import { fmtTime, fmtTimeCompact } from "@/lib/timeFormat";
 import { GOOGLE_DEFAULT_COLOR } from "@/lib/googleColors";
 import { durationHours, formatHours, isOvernight, isShift, isTimed, isWorkedShift, shiftInitials, type DayPart } from "@/lib/calendarAgenda";
 import type { MockEvent } from "./constants";
@@ -28,8 +31,20 @@ export function itemName(e: MockEvent): string {
 export function itemColour(e: MockEvent): string {
   if (e.source === "google") return e.googleColor ?? GOOGLE_DEFAULT_COLOR;
   const cfg = e.shiftType ? getShiftConfig(e.shiftType) : null;
-  const cat = getCategoryConfig(e.category);
-  return ensureReadableBadgeColour(e.iconColor ?? cfg?.colour, cfg?.colour ?? cat.colour);
+  const cat = getCategoryConfig(e.displayCategory ?? e.category);
+  // The entry's own colour (already resolved against its template) always wins.
+  return hexOrNull(e.iconColor) ?? cfg?.colour ?? cat.colour;
+}
+
+/** Icon for an entry, from the same source as its colour. */
+export function itemIcon(e: MockEvent): LucideIcon {
+  const cfg = e.shiftType ? getShiftConfig(e.shiftType) : null;
+  return iconByName(e.iconName) ?? (e.fromTemplate ? Sparkles : (cfg?.Icon ?? getCategoryConfig(e.displayCategory ?? e.category).Icon));
+}
+
+/** Shifts and template-made entries get the solid badge or chip; other events a dot or light chip. */
+export function isBadgeItem(e: MockEvent): boolean {
+  return isShift(e) || !!e.fromTemplate;
 }
 
 export function ShiftBadge({ event, size = "md" }: { event: MockEvent; size?: "sm" | "md" }) {
@@ -59,27 +74,27 @@ export function EventDot({ event, className }: { event: MockEvent; className?: s
 }
 
 export function timeLabel(e: MockEvent): string {
-  return isTimed(e) ? format(e.start, "HH:mm") : "All day";
+  return isTimed(e) ? fmtTime(e.start) : "All day";
 }
 
 /** Time wording for one day of an item: "from 08:00", "All day", "until 16:00"; normal items keep their start time. */
 export function partTimeLabel(e: MockEvent, part: DayPart): string {
-  if (part === "from") return `from ${format(e.start, "HH:mm")}`;
-  if (part === "until") return `until ${format(e.end, "HH:mm")}`;
+  if (part === "from") return `from ${fmtTime(e.start)}`;
+  if (part === "until") return `until ${fmtTime(e.end)}`;
   if (part === "allDay") return "All day";
   return timeLabel(e);
 }
 
 /** Short time for a month chip: start on the first day, "→16:00" on the last, none in between. */
 export function partChipTime(e: MockEvent, part: DayPart): string | null {
-  if (part === "from") return format(e.start, "HH:mm");
-  if (part === "until") return `→${format(e.end, "HH:mm")}`;
+  if (part === "from") return fmtTimeCompact(e.start);
+  if (part === "until") return `→${fmtTimeCompact(e.end)}`;
   if (part === "allDay") return null;
-  return isTimed(e) ? timeLabel(e) : null;
+  return isTimed(e) ? fmtTimeCompact(e.start) : null;
 }
 
 export function overnightSuffix(e: MockEvent): string | null {
-  return isOvernight(e) ? `→ ${format(e.end, "HH:mm")} next day` : null;
+  return isOvernight(e) ? `→ ${fmtTime(e.end)} next day` : null;
 }
 
 export function durationLabel(e: MockEvent): string | null {
