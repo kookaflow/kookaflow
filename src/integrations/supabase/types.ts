@@ -468,6 +468,7 @@ export type Database = {
         Row: {
           created_at: string
           event_id: string
+          expired_at: string | null
           fire_at: string
           id: string
           message: string
@@ -481,6 +482,7 @@ export type Database = {
         Insert: {
           created_at?: string
           event_id: string
+          expired_at?: string | null
           fire_at: string
           id?: string
           message: string
@@ -493,6 +495,7 @@ export type Database = {
         Update: {
           created_at?: string
           event_id?: string
+          expired_at?: string | null
           fire_at?: string
           id?: string
           message?: string

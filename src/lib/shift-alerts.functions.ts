@@ -101,6 +101,7 @@ export const scheduleShiftAlert = createServerFn({ method: "POST" })
         message,
         url: `${APP_URL}/calendar`,
         sent_at: null,
+        expired_at: null,
       },
       { onConflict: "event_id" },
     );

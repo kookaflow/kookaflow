@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { syncUserCalendar } from "@/lib/google-calendar.server";
 import { classifyGoogleError, friendlyStoredError } from "@/lib/googleErrors";
@@ -7,10 +8,8 @@ export const Route = createFileRoute("/api/public/google/sync-all")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const cronSecret = process.env.CRON_SECRET;
-        if (!cronSecret || request.headers.get("x-cron-secret") !== cronSecret) {
-          return new Response("Unauthorized", { status: 401 });
-        }
+        const denied = await authenticateCronRequest(request);
+        if (denied) return denied;
         const { data: conns } = await supabaseAdmin
           .from("google_calendar_connections")
           .select("user_id, last_sync_error");

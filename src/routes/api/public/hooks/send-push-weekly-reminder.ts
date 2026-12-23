@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import {
   dateForTz,
   EventRow,
@@ -19,10 +20,8 @@ export const Route = createFileRoute(
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const cronSecret = process.env.CRON_SECRET;
-        if (!cronSecret || request.headers.get("x-cron-secret") !== cronSecret) {
-          return new Response("Unauthorized", { status: 401 });
-        }
+        const denied = await authenticateCronRequest(request);
+        if (denied) return denied;
 
         const supabase = getAdminClient();
         const { data: prefs, error } = await supabase
