@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import logo from "@/assets/kookaflow-logo.png";
-import { APP_STORE_URL, PLAY_STORE_URL, SHOW_GOOGLE_PLAY_BUTTON } from "@/lib/externalLinks";
+import { AppDownload } from "@/components/shared/AppDownload";
 
 /** True when the page was opened from the phone app's in-app browser (?from=app). */
 export function useFromApp(): boolean {
@@ -91,16 +91,7 @@ function LegalSiteFooter() {
   return (
     <footer className="mt-12 border-t border-border pt-8 text-center">
       <p className="mb-4 text-sm font-medium text-foreground">Get Kookaflow on your phone</p>
-      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Download on the App Store">
-          <img src="/badges/app-store-badge.svg" alt="Download on the App Store" style={{ height: 56, width: "auto" }} />
-        </a>
-        {SHOW_GOOGLE_PLAY_BUTTON ? (
-          <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Get it on Google Play">
-            <img src="/badges/google-play-badge.png" alt="Get it on Google Play" style={{ height: 83, width: "auto" }} />
-          </a>
-        ) : null}
-      </div>
+      <AppDownload trademark />
       <nav className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground">
         <Link to="/" className="hover:text-foreground hover:underline">Home</Link>
         <span aria-hidden>·</span>

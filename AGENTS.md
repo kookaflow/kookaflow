@@ -10,3 +10,4 @@
 - Push goes through src/lib/pushClient.ts: native uses @onesignal/capacitor-plugin, web uses react-onesignal; servers target external_id (OneSignal.login(userId)) so every device of a user receives it.
 - Calendar shift ownership/totals live in src/lib/calendarAgenda.ts (overnight shifts belong to their start day); views must use it so hours are never double-counted.
 - App lock (src/lib/appLock.ts) is a native-only UI gate over signed-in pages; it must never touch auth, session storage or the launch check. Flows that leave the app (purchase, restore, Google connect, share, biometric prompt) wrap themselves in withAppLockSuspended/suspendAppLock so they never trigger a lock.
+- Website store badges, tracked store links and the hide-inside-the-apps rule live in src/lib/appDownload.ts and the shared AppDownload component; pages never hard-code store URLs or badge markup, so tracking and device rules stay in one place.

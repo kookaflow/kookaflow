@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { isNativeAuthPlatform, resolveNativeSession } from "@/lib/nativeAuthPersistence";
 import logo from "@/assets/kookaflow-logo.png";
 import { Button } from "@/components/ui/button";
+import { AppDownload, GooglePlayTrademark } from "@/components/shared/AppDownload";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -122,6 +123,7 @@ function LandingPage() {
               <Link to="/login">Sign In</Link>
             </Button>
           </div>
+          <AppDownload className="mt-8" tone="onDark" />
         </div>
       </section>
 
@@ -205,6 +207,7 @@ function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 text-center">
           <div className="text-2xl font-bold tracking-tight">Kookaflow</div>
           <p className="text-sm text-white/90">Find your flow, whatever your hours</p>
+          <AppDownload className="mt-2" tone="onDark" />
           <nav className="mt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
             <Link to="/privacy" className="text-white/90 hover:text-white hover:underline">
               Privacy Policy
@@ -225,6 +228,7 @@ function LandingPage() {
           <p className="mt-4 text-xs text-white/70">
             © {new Date().getFullYear()} Kookaflow. All rights reserved.
           </p>
+          <GooglePlayTrademark tone="onDark" />
         </div>
       </footer>
     </div>

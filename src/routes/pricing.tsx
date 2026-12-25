@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { AppDownload } from "@/components/shared/AppDownload";
 import { supabase } from "@/integrations/supabase/client";
 import { createCheckoutSession } from "@/lib/stripe.functions";
 import type { PlanKey } from "@/lib/stripe.server";
@@ -274,6 +275,8 @@ function PricingPage() {
             </Button>
           </div>
         )}
+
+        <AppDownload className="mt-12" trademark />
 
         <p className="mt-10 text-center text-xs text-muted-foreground">
           Already a customer?{" "}

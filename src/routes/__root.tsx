@@ -22,6 +22,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { APPLE_APP_ID, hideDownloads } from "@/lib/appDownload";
 
 function NotFoundComponent() {
   return (
@@ -81,8 +82,16 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
+      // iPhone Smart App Banner: website only, never inside the phone apps.
+      ...(hideDownloads({
+        mobileBuild: import.meta.env.VITE_IS_MOBILE_BUILD === true,
+        nativePlatform: false,
+        fromParam: (match.search as Record<string, unknown>)["from"],
+      })
+        ? []
+        : [{ name: "apple-itunes-app", content: `app-id=${APPLE_APP_ID}` }]),
       { name: "google-site-verification", content: "bcV_myttg-cEbX2Xffm26CdzaGvQ_xEQ6HLwjATKFpw" },
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },

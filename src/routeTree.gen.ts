@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
+import { Route as DownloadRouteImport } from './routes/download'
 import { Route as EulaRouteImport } from './routes/eula'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -56,6 +57,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const DeleteAccountRoute = DeleteAccountRouteImport.update({
   id: '/delete-account',
   path: '/delete-account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DownloadRoute = DownloadRouteImport.update({
+  id: '/download',
+  path: '/download',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EulaRoute = EulaRouteImport.update({
@@ -228,6 +234,7 @@ const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/download': typeof DownloadRoute
   '/eula': typeof EulaRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
@@ -263,6 +270,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/delete-account': typeof DeleteAccountRoute
+  '/download': typeof DownloadRoute
   '/eula': typeof EulaRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
@@ -300,6 +308,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/delete-account': typeof DeleteAccountRoute
+  '/download': typeof DownloadRoute
   '/eula': typeof EulaRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
@@ -337,6 +346,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/delete-account'
+    | '/download'
     | '/eula'
     | '/login'
     | '/mcp'
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/delete-account'
+    | '/download'
     | '/eula'
     | '/login'
     | '/mcp'
@@ -408,6 +419,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/delete-account'
+    | '/download'
     | '/eula'
     | '/login'
     | '/mcp'
@@ -445,6 +457,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   DeleteAccountRoute: typeof DeleteAccountRoute
+  DownloadRoute: typeof DownloadRoute
   EulaRoute: typeof EulaRoute
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
@@ -493,6 +506,13 @@ declare module '@tanstack/react-router' {
       path: '/delete-account'
       fullPath: '/delete-account'
       preLoaderRoute: typeof DeleteAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/download': {
+      id: '/download'
+      path: '/download'
+      fullPath: '/download'
+      preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/eula': {
@@ -741,6 +761,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   DeleteAccountRoute: DeleteAccountRoute,
+  DownloadRoute: DownloadRoute,
   EulaRoute: EulaRoute,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
